@@ -2268,8 +2268,8 @@ class Session extends Emitter {
         const alive = () => { if (this.run !== run) throw new Error('Stopped.'); };
         this.room = room;
         this.charter = room.charter;
-        this.set('connecting', 'Opening your collab');
         try {
+            this.set('connecting', 'Opening your collab');
             this.key = await Keys.forRoom(room.pid, room.fp);
             if (this.key.uid !== room.fp) throw new Error('This browser no longer has the owner key for that collab.');
             this.uid = this.key.uid;
@@ -2400,8 +2400,8 @@ class Session extends Emitter {
         const run = this.run;
         this.room = {pid: code.pid, key: code.key, fp: code.fp, role: 'member', title: saved && saved.title || '', host: saved && saved.host || '', seen: Date.now(), pv: saved && saved.key === code.key ? saved.pv : null, rev: saved && saved.rev || 0};
         this.pass = pass || null;
-        this.set('connecting', 'Finding the owner');
         try {
+            this.set('connecting', 'Finding the owner');
             this.key = await Keys.forRoom(code.pid, code.fp);
             this.uid = this.key.uid;
             await this.connect(run);
@@ -3216,7 +3216,14 @@ const applyRestrictions = () => {
     tagMenus(document.body);
     enforceStore();
 };
+let enforcing = false;
 const enforceStore = () => {
+    // This listens to the store and also changes it, so without this check it would call itself without end.
+    if (enforcing) return;
+    enforcing = true;
+    try { enforceRules(); } finally { enforcing = false; }
+};
+const enforceRules = () => {
     const g = Store.gui();
     if (!g || !session || !g.modals) return;
     const m = g.modals;
